@@ -1,85 +1,38 @@
-import{mkdirSync,readdirSync,readFileSync,writeFileSync}from'node:fs';
-import{join}from'node:path';
-let I=process.env.MAKEFUN_INPUT_DIR??'/input',O=process.env.MAKEFUN_OUTPUT_DIR??'/output',mn=Math.min,mx=Math.max,W,H,L,rm,cm,bs,Q,IQ,BUD,GW=0,seed=1,FB;
-let FA=n=>new Float64Array(n),A=FA(2e4),B=FA(2e4),RW=FA(2e4),df=FA(160),u=FA(160),mg=FA(160),wf=FA(160),we=FA(160),F=new Uint8Array(2e4),Bb=new Uint8Array(2e4),D=new Int16Array(160),P0=new Int16Array(160);
-function rng(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296}
-function lm(n,c){let m=c.length,M=m+1;
-for(let i=0;i<n;i++){let x=mx(-12,mn(12,u[i]));wf[i]=Math.exp(x/2);we[i]=Math.exp(-x/2)}
-for(let s=0;s<=n;s++)for(let k=0;k<m;k++){let e=s+c[k];if(e>n){RW[s*m+k]=0;continue}let p=e<n?we[e]:1;for(let j=s;j<e;j++)p*=wf[j];RW[s*m+k]=p}
-A.fill(0,0,(n+1)*M);B.fill(0,0,(n+1)*M);df.fill(0,0,n+1);A[0]=1;
-for(let i=0;i<=n;i++)for(let k=0;k<=m;k++){let v=A[i*M+k];if(!v)continue;if(i<n)A[(i+1)*M+k]+=v*we[i];if(k<m){let e=i+c[k];if(e<=n)A[mn(n,e+1)*M+k+1]+=v*RW[i*m+k]}}
-B[n*M+m]=1;
-for(let i=n;i>=0;i--)for(let k=m;k>=0;k--){if(i==n&&k==m)continue;let v=0;if(i<n)v+=we[i]*B[(i+1)*M+k];if(k<m){let e=i+c[k];if(e<=n)v+=RW[i*m+k]*B[mn(n,e+1)*M+k+1]}B[i*M+k]=v}
-let Z=A[n*M+m];
-for(let s=0;s<=n;s++)for(let k=0;k<m;k++){let e=s+c[k];if(e>n)continue;let p=A[s*M+k]*RW[s*m+k]*B[mn(n,e+1)*M+k+1]/Z;if(p>1e-12){df[s]+=p;df[e]-=p}}
-let r=0;for(let j=0;j<n;j++){r+=df[j];mg[j]=mn(1-1e-9,mx(1e-9,r))}}
-function bp(damp,gamma){GW+=(W+H)*3;
-for(let li=0;li<H+W;li++){let d=L[li],a=li<H?cm:rm,b=li<H?rm:cm;
-for(let j=0;j<d.n;j++)u[j]=a[d.o+j*d.d]+bs[d.o+j*d.d];
-lm(d.n,d.c);
-for(let j=0;j<d.n;j++){let i=d.o+j*d.d,msg=mx(-12,mn(12,Math.log(mg[j]/(1-mg[j]))-a[i]));b[i]=(1-damp)*b[i]+damp*msg}}
-if(gamma)for(let i=0;i<W*H;i++)bs[i]+=gamma*Math.tanh((rm[i]+cm[i]+bs[i])/2)}
-function ls(d,g){if(--BUD<0)throw 0;GW++;
-let{n,o}=d,c=d.c,m=c.length,dd=d.d,M=m+1;
-for(let i=0;i<n;i++)P0[i+1]=P0[i]+(g[o+i*dd]==0);
-F.fill(0,0,(n+1)*M);Bb.fill(0,0,(n+1)*M);D.fill(0,0,n+1);F[0]=1;
-for(let i=0;i<=n;i++)for(let k=0;k<=m;k++)if(F[i*M+k]){if(i<n&&g[o+i*dd]!=1)F[(i+1)*M+k]=1;if(k<m){let e=i+c[k];if(e<=n&&P0[e]-P0[i]==0&&(e==n||g[o+e*dd]!=1))F[mn(n,e+1)*M+k+1]=1}}
-Bb[n*M+m]=1;
-for(let i=n;i>=0;i--)for(let k=m;k>=0;k--){if(i==n&&k==m)continue;let ok=0;if(i<n&&g[o+i*dd]!=1&&Bb[(i+1)*M+k])ok=1;if(!ok&&k<m){let e=i+c[k];if(e<=n&&P0[e]-P0[i]==0&&(e==n||g[o+e*dd]!=1)&&Bb[mn(n,e+1)*M+k+1])ok=1}Bb[i*M+k]=ok}
-if(!Bb[0])return 0;
-for(let s=0;s<=n;s++)for(let k=0;k<m;k++)if(F[s*M+k]){let e=s+c[k];if(e<=n&&P0[e]-P0[s]==0&&(e==n||g[o+e*dd]!=1)&&Bb[mn(n,e+1)*M+k+1]){D[s]++;D[e]--}}
-let r=0;
-for(let j=0;j<n;j++){r+=D[j];let idx=o+j*dd;if(g[idx]>=0)continue;let cf=r>0,ce=0;
-for(let k=0;k<=m;k++)if(F[j*M+k]&&Bb[(j+1)*M+k]){ce=1;break}
-if(!ce)for(let k=0;k<m;k++){let s=j-c[k];if(s>=0&&F[s*M+k]&&P0[j]-P0[s]==0&&Bb[(j+1)*M+k+1]){ce=1;break}}
-if(cf^ce){g[idx]=cf?1:0;let p=d.q+j;if(!IQ[p]){IQ[p]=1;Q.push(p)}}else if(!cf&&!ce)return 0}
-return 1}
-function prop(g,init){Q=(init||L.map((_,i)=>i)).slice();IQ=new Uint8Array(H+W);for(let p of Q)IQ[p]=1;
-for(let h=0;h<Q.length;h++){IQ[Q[h]]=0;if(!ls(L[Q[h]],g))return 0}return 1}
-function dfs(g){let ru=new Int16Array(H),cu=new Int16Array(W),bi=-1,bv=1e9;
-for(let i=0;i<W*H;i++)if(g[i]<0){ru[i/W|0]++;cu[i%W]++}
-for(let i=0;i<W*H;i++)if(g[i]<0&&ru[i/W|0]+cu[i%W]<bv){bv=ru[i/W|0]+cu[i%W];bi=i}
-if(bi<0)return g;
-let f=rm[bi]+cm[bi]+bs[bi]>0?1:0;
-for(let t=0;t<2;t++){let h=g.slice();h[bi]=t?1-f:f;if(prop(h,[bi/W|0,H+bi%W])){let r=dfs(h);if(r)return r}}
-return null}
-function att(thr){let g=new Int8Array(W*H).fill(-1);
-for(let i=0;i<W*H;i++){let l=rm[i]+cm[i]+bs[i];if(Math.abs(l)>thr)g[i]=l>0?1:0}
-BUD=1600;try{if(prop(g))return dfs(g)}catch(e){}return null}
-function init(sd,scale){seed=sd;rm=FA(W*H);cm=FA(W*H);bs=FA(W*H);
-for(let i=0;i<W*H;i++){rm[i]=(rng()-0.5)*scale;cm[i]=(rng()-0.5)*scale}}
-function runBP(sd,scale,damp,gamma){init(sd,scale);
-let cps=gamma?[20,40,60,90,120]:[12,20,30,45,65],thrs=gamma?[8,11,14,17]:[5,8,11],done=0;
-for(let cp of cps){while(done<cp){bp(damp,gamma);done++}
-FB=Int8Array.from(rm,(v,i)=>v+cm[i]+bs[i]>0?1:0);
-for(let thr of thrs){let s=att(thr);if(s)return s}}
-return null}
-function dec(){init(1,0.2);
-for(let i=0;i<25;i++)bp(0.6,0);
-let fixed=new Int8Array(W*H).fill(-1);
-for(let round=0;round<160;round++){for(let i=0;i<3;i++)bp(0.6,0);
-let idx=[...fixed.keys()].filter(i=>fixed[i]<0);
-if(idx.length<=400){let g=fixed.slice();BUD=2500;try{if(prop(g)){let s=dfs(g);if(s)return s}}catch(e){}}
-if(idx.length<40)break;
-idx.sort((a,b)=>Math.abs(rm[b]+cm[b])-Math.abs(rm[a]+cm[a]));
-let k=mx(1,idx.length*0.03|0);
-for(let j=0;j<k;j++){let i=idx[j];fixed[i]=rm[i]+cm[i]>0?1:0;bs[i]=fixed[i]?25:-25}}
-FB=Int8Array.from(rm,(v,i)=>v+cm[i]+bs[i]>0?1:0);return null}
-function load(id){let t=readFileSync(join(I,id,'puzzle.txt'),'utf8').trim().split('\n');
-[W,H]=t[0].trim().split(/\s+/).map(Number);
-let cl=i=>(t[i]??'').trim().split(/\s+/).map(Number).filter(x=>x>0);
-L=[];for(let y=0;y<H;y++)L.push({c:cl(1+y),o:y*W,d:1,n:W,q:H});
-for(let x=0;x<W;x++)L.push({c:cl(1+H+x),o:x,d:W,n:H,q:0});
-rm=FA(W*H);cm=FA(W*H);bs=FA(W*H)}
-function out(id,sol){mkdirSync(join(O,id),{recursive:true});
-writeFileSync(join(O,id,'solution.txt'),Array.from({length:H},(_,y)=>Array.from(sol.slice(y*W,y*W+W),v=>v>0?'#':'.').join('')).join('\n')+'\n')}
-let unsolved=[];
-for(let id of readdirSync(I).sort()){load(id);
-let sol=null,g0=new Int8Array(W*H).fill(-1);BUD=1e5;
-try{if(prop(g0)){let unk=0;for(let v of g0)if(v<0)unk++;FB=g0.map(v=>v>0?1:0);if(unk<=250){BUD=8000;sol=dfs(g0)}}}catch(e){}
-if(!sol)sol=runBP(1,0.2,0.6,0);
-if(sol)out(id,sol);else unsolved.push([id,FB])}
-for(let[id,fb]of unsolved){load(id);FB=fb;let sol=null;
-for(let cfg of[[999,1,0.5,0],0,[1,0.2,0.6,0.01],[424242,2,0.7,0],[1,0.2,0.6,0.02]]){
-if(GW>1e6)break;sol=cfg?runBP(...cfg):dec();if(sol)break}
-out(id,sol||FB)}
+import{mkdirSync as M,readdirSync as C,readFileSync as F,writeFileSync as S}from'node:fs';let{abs,exp,log,max,min,tanh}=Math,I=process.env.MAKEFUN_INPUT_DIR||'/input',O=process.env.MAKEFUN_OUTPUT_DIR||'/output',W,H,L,r,c,b,Q,Z,u,w=0,v,f,
+y=n=>new Float64Array(n),A=y(2e4),B=y(2e4),R=y(2e4),E=y(160),U=y(160),G=y(160),Y=y(160),J=y(2e4),K=y(2e4),D=y(160),P=y(160),
+T=(n,f)=>{for(let i=0;i<n;)f(i++)},k=x=>max(-12,min(12,x)),g=()=>{v^=v<<13;v^=v>>>17;v^=v<<5;return(v>>>0)/2**32},
+z=()=>Array.from(r,(x,i)=>x+c[i]+b[i]>0?1:0),a=(n,c)=>{let m=c.length,M=m+1,h=e=>e<n?e+1:n;G[0]=0;
+T(n,i=>{U[i]=k(U[i]);Y[i]=exp(-U[i]/2);G[i+1]=G[i]+U[i]});
+for(let s=0;s<=n;s++)for(let j=0;j<m;j++){let e=s+c[j];R[s*m+j]=e>n?0:exp((G[e]-G[s]-(e<n?U[e]:0))/2)}
+A.fill(0);B.fill(0);E.fill(0);A[0]=1;for(let i=0;i<=n;i++)for(let j=0;j<M;j++){let x=A[i*M+j];if(!x)continue;if(i<n)A[(i+1)*M+j]+=x*Y[i];if(j<m){let e=i+c[j];if(e<=n)A[h(e)*M+j+1]+=x*R[i*m+j]}}
+B[n*M+m]=1;for(let i=n;i>=0;i--)for(let j=m;j>=0;j--){if(i==n&&j==m)continue;let x=0;if(i<n)x+=Y[i]*B[(i+1)*M+j];if(j<m){let e=i+c[j];if(e<=n)x+=R[i*m+j]*B[h(e)*M+j+1]}B[i*M+j]=x}
+let q=A[n*M+m];for(let s=0;s<=n;s++)for(let j=0;j<m;j++){let e=s+c[j];if(e>n)continue;let p=A[s*M+j]*R[s*m+j]*B[h(e)*M+j+1]/q;if(p>1e-12){E[s]+=p;E[e]-=p}}
+let x=0;T(n,j=>{x+=E[j];G[j]=min(1-1e-9,max(1e-9,x))})},
+t=(d,e)=>{w+=(W+H)*3;T(H+W,i=>{let[l,o,s,n]=L[i],p=i<H?c:r,q=i<H?r:c;
+for(let j=0;j<n;j++)U[j]=p[o+j*s]+b[o+j*s];a(n,l);for(let j=0;j<n;j++){let x=o+j*s;q[x]=(1-d)*q[x]+d*k(log(G[j]/(1-G[j]))-p[x])}});
+if(e)T(W*H,i=>b[i]+=e*tanh((r[i]+c[i]+b[i])/2))},s=(l,g)=>{if(--u<0)throw 0;w++;let[c,o,d,n,q]=l,m=c.length,M=m+1,ok=(x,e)=>P[e]-P[x]==0&&(e==n||g[o+e*d]!=1);
+T(n,i=>P[i+1]=P[i]+(g[o+i*d]==0));J.fill(0);K.fill(0);D.fill(0);J[0]=1;for(let i=0;i<=n;i++)for(let j=0;j<M;j++){if(!J[i*M+j])continue;if(i<n&&g[o+i*d]!=1)J[(i+1)*M+j]=1;if(j<m){let e=i+c[j];if(e<=n&&ok(i,e))J[min(n,e+1)*M+j+1]=1}}
+K[n*M+m]=1;for(let i=n;i>=0;i--)for(let j=m;j>=0;j--){if(i==n&&j==m)continue;let x=0;if(i<n&&g[o+i*d]!=1&&K[(i+1)*M+j])x=1;if(!x&&j<m){let e=i+c[j];if(e<=n&&ok(i,e)&&K[min(n,e+1)*M+j+1])x=1}K[i*M+j]=x}
+if(!K[0])return 0;for(let x=0;x<=n;x++)for(let j=0;j<m;j++){let e=x+c[j];if(J[x*M+j]&&e<=n&&ok(x,e)&&K[min(n,e+1)*M+j+1]){D[x]++;D[e]--}}
+let x=0;for(let j=0;j<n;j++){x+=D[j];let i=o+j*d;if(g[i]>=0)continue;let cf=x>0,ce=0;
+for(let q=0;q<M;q++)if(J[j*M+q]&&K[(j+1)*M+q]){ce=1;break}
+if(!ce)for(let q=0;q<m;q++){let s=j-c[q];if(s>=0&&J[s*M+q]&&P[j]-P[s]==0&&K[(j+1)*M+q+1]){ce=1;break}}
+if(cf^ce){g[i]=cf?1:0;let p=q+j;if(!Z[p]){Z[p]=1;Q.push(p)}}else if(!cf&&!ce)return 0}return 1},p=(g,i)=>{Q=(i||[...L.keys()]).slice();Z=y(H+W);Q.map(x=>Z[x]=1);
+for(let h=0;h<Q.length;h++){Z[Q[h]]=0;if(!s(L[Q[h]],g))return 0}return 1},d=g=>{let bi=g.indexOf(-1);if(bi<0)return g;let q=r[bi]+c[bi]+b[bi]>0?1:0,res=null;
+T(2,i=>{if(res)return;let h=g.slice();h[bi]=i?1-q:q;if(p(h,[bi/W|0,H+bi%W]))res=d(h)});return res},
+j=(a,s)=>{v=a;r=y(W*H);c=y(W*H);b=y(W*H);T(W*H,i=>{r[i]=(g()-.5)*s;c[i]=(g()-.5)*s})},
+m=(a,s,q,e)=>{j(a,s);let x=e?[20,20,20,30,30]:[12,8,10,15,20],y=e?[8,11,14,17]:[5,8,11];
+for(let cp of x){T(cp,()=>t(q,e));f=z();for(let thr of y){let g=Array(W*H).fill(-1);
+T(W*H,i=>{let l=r[i]+c[i]+b[i];if(abs(l)>thr)g[i]=l>0?1:0});
+u=1600;try{if(p(g)){let s=d(g);if(s)return s}}catch{}}}return null},
+e=()=>{j(1,.2);T(25,()=>t(.6,0));let x=Array(W*H).fill(-1);for(let q=0;q<160;q++){T(3,()=>t(.6,0));let i=[...x.keys()].filter(i=>x[i]<0);
+if(i.length<=400){let g=x.slice();u=2500;try{if(p(g)){let s=d(g);if(s)return s}}catch{}}
+if(i.length<40)break;i.sort((a,b)=>abs(r[b]+c[b])-abs(r[a]+c[a]));
+let k=max(1,i.length*.03|0);T(k,j=>{let q=i[j];x[q]=r[q]+c[q]>0?1:0;b[q]=x[q]?25:-25})}
+f=z();return null},n=id=>{let t=F(I+'/'+id+'/puzzle.txt','utf8').trim().split('\n').map(l=>l.split(/\s+/).map(Number).filter(x=>x>0));
+[W,H]=t[0];L=[];T(H+W,i=>L.push(i<H?[t[1+i],i*W,1,W,H]:[t[1+i],i-H,W,H,0]));r=y(W*H);c=y(W*H);b=y(W*H)},
+o=(id,s)=>{M(O+'/'+id,{recursive:true});let x='';T(H,y=>{T(W,q=>x+=s[y*W+q]>0?'#':'.');x+='\n'});S(O+'/'+id+'/solution.txt',x)};let un=[];for(let id of C(I).sort()){n(id);let g=Array(W*H).fill(-1),s=null;u=1e5;
+try{if(p(g)&&g.filter(x=>x<0).length<251){u=8000;s=d(g)}}catch{}
+s=s||m(1,.2,.6,0);if(s)o(id,s);else un.push([id,f])}
+for(let[id,fb]of un){n(id);f=fb;let s=null;for(let cfg of[[999,1,.5,0],0,[1,.2,.6,.01],[424242,2,.7,0],[1,.2,.6,.02],[7,.5,.55,0],[555,.3,.5,0]]){
+if(w>1e6)break;s=cfg?m(...cfg):e();if(s)break}o(id,s||f)}
